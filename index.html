@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11 Years of Magic</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        'void': '#05010a',
+                        'deep-magic': '#1a0b2e',
+                        'silver': '#e2e8f0',
+                        'bright-silver': '#ffffff',
+                        'magic-purple': '#9333ea',
+                        'magic-glow': '#c084fc',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at center, #1a0b2e 0%, #05010a 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            background-attachment: fixed;
+            margin: 0;
+            padding: 0;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 20px rgba(147, 51, 234, 0.2); }
+            50% { box-shadow: 0 0 50px rgba(192, 132, 252, 0.5); }
+            100% { box-shadow: 0 0 20px rgba(147, 51, 234, 0.2); }
+        }
+        .box-glow {
+            animation: pulse-glow 3s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            20% { transform: translateX(-4px) rotate(-4deg); }
+            40% { transform: translateX(4px) rotate(4deg); }
+            60% { transform: translateX(-4px) rotate(-4deg); }
+            80% { transform: translateX(4px) rotate(4deg); }
+        }
+        .unlocking {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes burst {
+            0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+            50% { transform: scale(1.5); opacity: 0.8; filter: brightness(2); }
+            100% { transform: scale(3); opacity: 0; filter: brightness(3); display: none; }
+        }
+        .burst-anim {
+            animation: burst 0.8s ease-out forwards;
+        }
+
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            animation: fade-in-up 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #05010a; }
+        ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-magic-purple selection:text-white flex flex-col items-center">
+
+    <canvas id="starfield" class="fixed inset-0 z-0 pointer-events-none"></canvas>
+
+    <div class="relative z-10 w-full max-w-4xl px-6 py-12 flex flex-col items-center min-h-screen justify-center" id="main-container">
+        
+        <div id="stage-splash" class="text-center transition-all duration-1000 w-full">
+            <i data-lucide="moon-star" class="w-16 h-16 text-silver mx-auto mb-8 animate-pulse drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]"></i>
+            <h1 class="text-5xl md:text-7xl font-serif text-bright-silver mb-6 drop-shadow-[0_0_20px_rgba(192,132,252,0.4)]">
+                11 Years of Magic
+            </h1>
+            <p class="text-silver/70 mb-12 max-w-md mx-auto text-lg font-light leading-relaxed">
+                A magical journey awaits. Some of our most precious memories have been locked away for you to discover.
+            </p>
+            <button onclick="startJourney()" class="glass-panel px-8 py-4 rounded-full text-bright-silver font-medium hover:bg-white/10 hover:shadow-[0_0_20px_rgba(147,51,234,0.4)] transition-all duration-300 flex items-center gap-3 mx-auto group">
+                Begin the Journey <i data-lucide="sparkles" class="w-5 h-5 group-hover:text-magic-glow group-hover:rotate-12 transition-all"></i>
+            </button>
+        </div>
+
+        <div id="mystery-box-container" class="hidden flex-col items-center text-center transition-all duration-1000 opacity-0 transform scale-95 w-full">
+            <div id="box-text-wrapper" class="transition-opacity duration-500">
+                <h2 id="box-title" class="text-3xl font-serif text-bright-silver mb-2 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">Mystery Box</h2>
+                <p id="box-subtitle" class="text-silver/60 font-light mb-16">Click the box to unlock your first memory.</p>
+            </div>
+            
+            <button id="the-box" onclick="unlockBox()" class="relative group cursor-pointer animate-float focus:outline-none">
+                <div class="absolute inset-0 bg-magic-purple/20 blur-2xl rounded-full box-glow transition-all duration-300 group-hover:bg-magic-purple/40"></div>
+                <div class="glass-panel p-10 md:p-14 rounded-3xl relative z-10 border-t border-l border-white/20 transition-transform duration-300 group-hover:scale-105 group-hover:shadow-[0_0_40px_rgba(147,51,234,0.5)]">
+                    <div id="box-icon-container">
+                        <i id="box-icon" data-lucide="package" class="w-24 h-24 md:w-32 md:h-32 text-silver drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]"></i>
+                    </div>
+                </div>
+                <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-2 text-magic-glow text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                    <i data-lucide="unlock" class="w-4 h-4"></i> Click to Unlock
+                </div>
+            </button>
+        </div>
+
+        <div id="content-container" class="hidden w-full flex-col items-center pb-20 opacity-0 transition-opacity duration-1000 mt-8">
+            <div id="dynamic-content" class="w-full"></div>
+            <div class="mt-24 text-center w-full" id="next-action-container">
+                <div class="h-px w-32 bg-gradient-to-r from-transparent via-magic-purple to-transparent mx-auto mb-10 opacity-50"></div>
+                <button onclick="summonNextBox()" class="glass-panel px-8 py-4 rounded-full text-bright-silver font-medium hover:bg-white/10 hover:shadow-[0_0_20px_rgba(147,51,234,0.4)] transition-all duration-300 inline-flex items-center gap-3 group">
+                    Summon Next Artifact <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Configuration
+        const thingsList = [
+            "How you are always there for me, even though hum itni dur hain, I still never doubt our bond!",
+            "How you always remember the tiniest details about the people you love.",
+            "Your unmatched ability to curate the perfect playlist for any mood.",
+            "Our silent conversations across a crowded room where we just know.",
+            "Your absolute fierce loyalty; you always have my back, no questions asked.",
+            "The way you make even the most boring grocery store trips feel like an adventure.",
+            "Your comforting presence. Just being in the same room as you feels like home. Aap kaise sbko included feel krwadete ho is something I admire so much about you.",
+            "How you never judge me, even for my most questionable decisions. That way I can guarantee my children will have the best massi!!",
+            "Your beautiful, glowing smile that literally lights up any room you walk into. Your personality, your aura, everything about you is just perfect darling.",
+            "The fact that after 11 years, we still never run out of things to talk about. BE it tea, us planning to move in together in 10cr ki mansion, boys, 8th grade og days and whatnot...",
+            "Simply because you are you. And that is the best thing in the world. I love you bbg!!!!!!!!!!!"
+        ];
+
+        const scrapbookPhotos = [
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480632208967340143/IMG-20240519-WA0020_Original.jpg?ex=69b061b3&is=69af1033&hm=84ac88990058fc65c86ed01872c6b7087c7fbe4d6b764de1ec79086b9d4558ec&", title: "Golden Hour", desc: "Just us, talking for hours." },
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480635361494434024/VID-20240419-WA0006.mov?ex=69b064a3&is=69af1323&hm=bd02a3d44b979b2e2ad6e743bad33d6122b065cc60ba341ccebdd82acd93c033&", title: "That one wedding!!", desc: "The best memories made here." },
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480632210104123584/f94a4d3e-2c99-489e-bf96-e856ca06b456.jpg?ex=69b061b3&is=69af1033&hm=a86fb79714af969c2363db3e4b7e7da97833e1ccaf11c8953a2b78b46a76b6be&", title: "Coffee Dates", desc: "Our favorite weekend ritual." },
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480635360672219290/IMG-20240419-WA0012_Original.jpg?ex=69b064a2&is=69af1322&hm=fe87614c0eaf860f998e204b897659857fd80ce0d9ed6a6ed32c9cd6517c3428&", title: "Endless Laughs", desc: "My favorite sound in the world." },
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480632209353212085/IMG-20241104-WA0003_Original.jpg?ex=69b061b3&is=69af1033&hm=ae84c2d3e01a1c7f41e5ea3f800d4b85bf39fc922a23063dc3d501ac8c2520d8&", title: "Summer Nights", desc: "When we felt infinite." },
+            { url: "https://cdn.discordapp.com/attachments/1480631848143946002/1480636035674411140/IMG-20221009-WA0025_Original.jpg?ex=69b06543&is=69af13c3&hm=186c98d79e941b1b3b5df2234b64b99097e1019a0b3644a63de5464040c92164", title: "Forever Besties", desc: "11 years and counting." }
+        ];
+
+        const letterData = {
+            greeting: "To my dearest best friend,",
+            paragraphs: [
+                "Words can hardly capture what 11 years of your friendship means to me. It feels like just yesterday we were awkwardly figuring out how to be friends, and now I can't imagine a single day of my life without you in it. Yaad hai how we used to fight over literal stickers?, who would've thought those ldaki billian would become inseperable bestfriends for life.",
+                "You are the person who brings starlight into every room you enter. You are the one who holds my hand through the tough times, the one who listens to my endless rambling, and the one who laughs with me until our sides physically hurt. You were the one person who was there to witness it all, my downfall, my sorry stupid our stupid crushes , our school ki last bench waali bakchodi, bhai Mashobra waali trip, OG! i miss those days with you so much..baby time machine bna vapis jana hai...",
+                "We've shared so many eras of our lives together—the embarrassing ones, the confusing ones, and the beautiful ones. Through it all, you have remained my safe space and my biggest cheerleader. Bhai humare jitne bhi crush meri pehli tu hi rhegi, mai sochti thi bhai koi itna cool kaise ho skta hai, mtlb hr cheez mei perfect kaise ho skta hai, somehow i never have to xplain my silence to you, and im so grateful for that. no matter the distance nobody can ever replace you and youll be forever my bestie bbg..i love you meri jaan...",
+                "Thank you for choosing me to be your best friend. I am endlessly proud of the person you are, the heart you have, and the magic you share with the world. I hope your birthday is as wonderfully beautiful as you are."
+            ],
+            signOff: "Love you endlessly,",
+            name: "Ishleen"
+        };
+
+        let currentStage = 0; 
+        const totalStages = 4;
+
+        const stageData = [
+            null, 
+            { title: "The First Artifact", subtitle: "A timeline of how we came to be.", icon: "hourglass", id: "story" },
+            { title: "The Second Artifact", subtitle: "11 glowing truths about you.", icon: "stars", id: "things" },
+            { title: "The Third Artifact", subtitle: "Fragments of our past, frozen in time.", icon: "camera", id: "scrapbook" },
+            { title: "The Final Artifact", subtitle: "A scroll meant only for your eyes.", icon: "scroll", id: "letter" }
+        ];
+
+        function getTemplateHTML(templateId) {
+            if (templateId === 'story') {
+                return `
+                    <div class="text-center mb-16 fade-in-up">
+                        <h2 class="text-4xl font-serif text-bright-silver mb-3 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">Our Story</h2>
+                        <p class="text-silver/60 font-light">Growing up together, side by side.</p>
+                    </div>
+                    <div class="relative max-w-2xl mx-auto space-y-16">
+                        <div class="absolute left-6 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-magic-purple to-transparent md:-translate-x-1/2 opacity-50"></div>
+                        
+                        <div class="relative flex flex-col md:flex-row items-start md:items-center fade-in-up" style="animation-delay: 0.2s;">
+                            <div class="absolute left-6 md:left-1/2 -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full glass-panel text-bright-silver z-10 shadow-[0_0_15px_rgba(147,51,234,0.5)]">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            </div>
+                            <div class="w-full pl-16 md:pl-0 md:w-1/2 md:pr-12 text-left md:text-right">
+                                <div class="glass-panel p-6 rounded-2xl border-l-4 border-l-magic-purple hover:bg-white/5 transition-colors duration-300">
+                                    <span class="text-xs font-bold tracking-widest uppercase text-magic-glow mb-2 block">Year 1</span>
+                                    <h3 class="font-serif text-2xl text-bright-silver mb-3">How It All Started</h3>
+                                    <p class="text-silver/80 font-light text-sm leading-relaxed">
+                                        From the moment we met, I knew you were going to be an important part of my life. Two kids who had no idea they'd become inseparable.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative flex flex-col md:flex-row items-start md:items-center md:flex-row-reverse fade-in-up" style="animation-delay: 0.4s;">
+                            <div class="absolute left-6 md:left-1/2 -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full glass-panel text-bright-silver z-10 shadow-[0_0_15px_rgba(147,51,234,0.5)]">
+                                <i data-lucide="moon" class="w-5 h-5"></i>
+                            </div>
+                            <div class="w-full pl-16 md:pl-0 md:w-1/2 md:pl-12 text-left">
+                                <div class="glass-panel p-6 rounded-2xl border-r-4 border-r-magic-glow hover:bg-white/5 transition-colors duration-300">
+                                    <span class="text-xs font-bold tracking-widest uppercase text-magic-glow mb-2 block">The Middle Years</span>
+                                    <h3 class="font-serif text-2xl text-bright-silver mb-3">Growing Up Together</h3>
+                                    <p class="text-silver/80 font-light text-sm leading-relaxed">
+                                        Navigating the awkward phases, the late-night phone calls, the shared lunches, and the endless laughter. We figured out life side by side.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="relative flex flex-col md:flex-row items-start md:items-center fade-in-up" style="animation-delay: 0.6s;">
+                            <div class="absolute left-6 md:left-1/2 -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full glass-panel text-bright-silver z-10 shadow-[0_0_15px_rgba(147,51,234,0.5)]">
+                                <i data-lucide="heart" class="w-5 h-5"></i>
+                            </div>
+                            <div class="w-full pl-16 md:pl-0 md:w-1/2 md:pr-12 text-left md:text-right">
+                                <div class="glass-panel p-6 rounded-2xl border-l-4 border-l-magic-purple hover:bg-white/5 transition-colors duration-300">
+                                    <span class="text-xs font-bold tracking-widest uppercase text-magic-glow mb-2 block">Today</span>
+                                    <h3 class="font-serif text-2xl text-bright-silver mb-3">A Decade & A Year</h3>
+                                    <p class="text-silver/80 font-light text-sm leading-relaxed">
+                                        Now, we're older, slightly wiser, but still the exact same best friends. You've been my constant through every single season of life.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (templateId === 'things') {
+                return `
+                    <div class="text-center mb-12 fade-in-up">
+                        <h2 class="text-4xl font-serif text-bright-silver mb-3 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">11 Things</h2>
+                        <p class="text-silver/60 font-light">Glowing truths about why you're my favorite.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                        ${thingsList.map((thing, i) => `
+                            <div class="glass-panel p-6 rounded-2xl flex flex-col items-center text-center group fade-in-up hover:bg-white/10 transition-colors duration-300" style="animation-delay: ${i * 0.1}s;">
+                                <div class="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center mb-4 text-magic-glow shadow-[0_0_15px_rgba(192,132,252,0.3)] group-hover:scale-110 transition-transform">
+                                    <span class="font-serif font-bold text-lg">${i + 1}</span>
+                                </div>
+                                <p class="text-silver/90 font-light text-sm leading-relaxed">${thing}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            else if (templateId === 'scrapbook') {
+                return `
+                    <div class="text-center mb-12 fade-in-up">
+                        <h2 class="text-4xl font-serif text-bright-silver mb-3 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">The Scrapbook</h2>
+                        <p class="text-silver/60 font-light">Fragments of our past, frozen in time.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                        ${scrapbookPhotos.map((item, i) => {
+                            const rotation = i % 2 === 0 ? 'rotate-2' : '-rotate-2';
+                            return `
+                            <div class="glass-panel p-4 pb-12 rounded-xl transform transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_0_30px_rgba(147,51,234,0.4)] hover:rotate-0 ${rotation} fade-in-up" style="animation-delay: ${i * 0.15}s;">
+                                <div class="relative aspect-square w-full rounded-lg overflow-hidden bg-void mb-4 group border border-white/10">
+                                    <img 
+                                        src="${item.url}" 
+                                        alt="${item.title}"
+                                        class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
+                                        onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1490578474895-699bc4e3f444?auto=format&fit=crop&w=600&q=80';"
+                                    />
+                                </div>
+                                <h4 class="text-bright-silver font-serif text-center text-lg">${item.title}</h4>
+                                <p class="text-silver/60 font-light text-xs text-center mt-1">${item.desc}</p>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+            else if (templateId === 'letter') {
+                return `
+                    <div class="flex flex-col items-center text-center max-w-3xl mx-auto fade-in-up">
+                        <div class="w-16 h-16 glass-panel rounded-full flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(192,132,252,0.5)]">
+                            <i data-lucide="scroll" class="w-7 h-7 text-magic-glow"></i>
+                        </div>
+                        <h2 class="text-4xl font-serif text-bright-silver mb-8 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)]">Happy Birthday</h2>
+                        
+                        <div class="glass-panel p-8 md:p-14 rounded-3xl text-left relative overflow-hidden w-full border border-white/20">
+                            <div class="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-magic-purple/20 to-transparent rounded-bl-full pointer-events-none"></div>
+                            <p class="text-bright-silver font-serif text-xl mb-8">${letterData.greeting}</p>
+                            <div class="space-y-6 text-silver/80 font-light text-lg leading-loose relative z-10">
+                                ${letterData.paragraphs.map(p => `<p>${p}</p>`).join('')}
+                            </div>
+                            <div class="mt-12 pt-8 border-t border-white/10 relative z-10">
+                                <p class="text-bright-silver font-serif text-2xl drop-shadow-[0_0_5px_rgba(255,255,255,0.5)]">${letterData.signOff}</p>
+                                <p class="text-silver/60 font-light mt-2 italic">${letterData.name}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            return '';
+        }
+
+        function startJourney() {
+            const splash = document.getElementById('stage-splash');
+            splash.style.opacity = '0';
+            splash.style.transform = 'translateY(-20px)';
+            
+            setTimeout(() => {
+                splash.style.display = 'none';
+                currentStage = 1;
+                prepareBox(currentStage);
+            }, 1000);
+        }
+
+        function prepareBox(stageIndex) {
+            const boxContainer = document.getElementById('mystery-box-container');
+            const boxTitle = document.getElementById('box-title');
+            const boxSubtitle = document.getElementById('box-subtitle');
+            const boxIconContainer = document.getElementById('box-icon-container');
+            const theBox = document.getElementById('the-box');
+            const boxTextWrapper = document.getElementById('box-text-wrapper');
+
+            const data = stageData[stageIndex];
+            
+            boxTitle.innerText = data.title;
+            boxSubtitle.innerText = data.subtitle;
+            boxTextWrapper.style.opacity = '1';
+            
+            boxIconContainer.innerHTML = `<i data-lucide="${data.icon}" class="w-24 h-24 md:w-32 md:h-32 text-silver drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]"></i>`;
+            lucide.createIcons();
+
+            theBox.classList.remove('burst-anim');
+            boxContainer.classList.remove('hidden');
+            
+            setTimeout(() => {
+                boxContainer.classList.remove('opacity-0', 'scale-95');
+                boxContainer.classList.add('opacity-100', 'scale-100');
+            }, 50);
+        }
+
+        function unlockBox() {
+            const theBox = document.getElementById('the-box');
+            const boxContainer = document.getElementById('mystery-box-container');
+            const boxTextWrapper = document.getElementById('box-text-wrapper');
+            const contentContainer = document.getElementById('content-container');
+            const dynamicContent = document.getElementById('dynamic-content');
+            const nextAction = document.getElementById('next-action-container');
+
+            theBox.classList.add('unlocking');
+
+            setTimeout(() => {
+                theBox.classList.remove('unlocking');
+                theBox.classList.add('burst-anim');
+                boxTextWrapper.style.opacity = '0'; 
+
+                setTimeout(() => {
+                    boxContainer.classList.add('hidden'); 
+                    
+                    const data = stageData[currentStage];
+                    dynamicContent.innerHTML = getTemplateHTML(data.id);
+                    lucide.createIcons(); 
+
+                    if (currentStage === totalStages) {
+                        nextAction.style.display = 'none';
+                    } else {
+                        nextAction.style.display = 'block';
+                    }
+
+                    contentContainer.classList.remove('hidden');
+                    setTimeout(() => {
+                        contentContainer.classList.remove('opacity-0');
+                        contentContainer.classList.add('opacity-100');
+                    }, 50);
+
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 800); 
+            }, 500); 
+        }
+
+        function summonNextBox() {
+            const contentContainer = document.getElementById('content-container');
+            contentContainer.classList.remove('opacity-100');
+            contentContainer.classList.add('opacity-0');
+
+            setTimeout(() => {
+                contentContainer.classList.add('hidden');
+                document.getElementById('dynamic-content').innerHTML = ''; 
+                
+                currentStage++;
+                if (currentStage <= totalStages) {
+                    prepareBox(currentStage);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }, 1000); 
+        }
+
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const numStars = Math.floor((canvas.width * canvas.height) / 3500); 
+            for (let i = 0; i < numStars; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5,
+                    alpha: Math.random(),
+                    fadeRate: (Math.random() * 0.015) + 0.005,
+                    fadingOut: Math.random() > 0.5
+                });
+            }
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < stars.length; i++) {
+                let s = stars[i];
+                if (s.fadingOut) {
+                    s.alpha -= s.fadeRate;
+                    if (s.alpha <= 0.1) s.fadingOut = false;
+                } else {
+                    s.alpha += s.fadeRate;
+                    if (s.alpha >= 1) s.fadingOut = true;
+                }
+
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`; 
+                ctx.fill();
+            }
+            requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            resizeCanvas();
+            animateStars();
+        });
+    </script>
+</body>
+</html>
